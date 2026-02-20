@@ -5,13 +5,13 @@ A CLI that reads your git history, branches, and integrations to generate a read
 ## Install
 
 ```bash
-npm install -g standup-cli
+npm install -g @project88/standup
 ```
 
 Or run directly with npx:
 
 ```bash
-npx standup-cli
+npx @project88/standup
 ```
 
 ### Development
@@ -132,7 +132,7 @@ CLI flags always override config file values.
 - **AI:** OpenAI SDK
 - **Output:** Chalk, Ora
 - **Testing:** Vitest
-- **Distribution:** npm (`standup-cli`), Homebrew tap
+- **Distribution:** npm (`@project88/standup`)
 
 ## Environment Variables
 

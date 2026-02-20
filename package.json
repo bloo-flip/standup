@@ -1,5 +1,5 @@
 {
-  "name": "standup-cli",
+  "name": "@project88/standup",
   "version": "0.1.0",
   "description": "A CLI that reads your git history, branches, and integrations to generate a ready-to-paste standup summary.",
   "type": "module",
