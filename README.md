@@ -4,7 +4,17 @@ A CLI that reads your git history, branches, and integrations to generate a read
 
 ## Status
 
-**Pre-development.** See [IMPLEMENTATION.md](./IMPLEMENTATION.md) for the full sprint roadmap.
+**Sprint 3 complete.** Full three-section standup: Yesterday (commits by branch), Today (branch + working tree), Blockers (stale branches, uncommitted work). See [IMPLEMENTATION.md](./IMPLEMENTATION.md) for the full sprint roadmap.
+
+## Install (Development)
+
+```bash
+git clone <repo-url>
+cd standup
+npm install
+npm run dev        # runs the CLI via tsx
+npm test           # runs vitest
+```
 
 ## Quick Idea
 
