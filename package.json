@@ -1,6 +1,6 @@
 {
   "name": "@project88/standup",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A CLI that reads your git history, branches, and integrations to generate a ready-to-paste standup summary.",
   "type": "module",
   "main": "dist/cli.js",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx src/cli.ts",
-    "build": "tsc",
+    "build": "tsc && chmod +x dist/cli.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint src/ --ext .ts",
