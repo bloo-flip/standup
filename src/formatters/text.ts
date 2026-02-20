@@ -1,5 +1,12 @@
 import chalk from 'chalk';
-import type { YesterdaySection, TodayContext, BlockersSection } from '../types/output.js';
+import type { YesterdaySection, TodayContext, BlockersSection, GitHubSection, TicketsSection } from '../types/output.js';
+
+export interface FormatOptions {
+  quiet: boolean;
+  verbose: boolean;
+}
+
+const defaultOptions: FormatOptions = { quiet: false, verbose: false };
 
 function relativeTime(dateStr: string): string {
   const now = Date.now();
@@ -15,7 +22,7 @@ function relativeTime(dateStr: string): string {
   return `${diffDays}d ago`;
 }
 
-export function formatYesterday(data: YesterdaySection): string {
+export function formatYesterday(data: YesterdaySection, options: FormatOptions = defaultOptions): string {
   const lines: string[] = [];
 
   lines.push(chalk.bold.white('  Yesterday'));
@@ -30,9 +37,13 @@ export function formatYesterday(data: YesterdaySection): string {
       lines.push(chalk.dim(`    ${group.branch}`));
     }
     for (const commit of group.commits) {
-      const time = chalk.dim(relativeTime(commit.date));
-      const hash = chalk.yellow(commit.hash);
-      lines.push(`    • ${commit.message}  ${hash} ${time}`);
+      if (options.verbose) {
+        const time = chalk.dim(relativeTime(commit.date));
+        const hash = chalk.yellow(commit.hash);
+        lines.push(`    • ${commit.message}  ${hash} ${time}`);
+      } else {
+        lines.push(`    • ${commit.message}`);
+      }
     }
   }
 
@@ -88,14 +99,89 @@ export function formatBlockers(data: BlockersSection): string {
   return lines.join('\n');
 }
 
-export function formatStandup(yesterday: YesterdaySection, today: TodayContext, blockers: BlockersSection): string {
-  const width = 52;
+export function formatGitHub(data: GitHubSection): string {
   const lines: string[] = [];
+  const hasActivity = data.merged.length > 0 || data.opened.length > 0 || data.reviewsGiven.length > 0 || data.awaitingReview.length > 0;
+
+  if (!hasActivity) return '';
+
+  lines.push(chalk.bold.white('  GitHub'));
+
+  for (const pr of data.merged) {
+    lines.push(`    ${chalk.green('✔')} Merged PR #${pr.number}: ${pr.title}`);
+  }
+  for (const pr of data.opened) {
+    lines.push(`    ${chalk.blue('+')} Opened PR #${pr.number}: ${pr.title}`);
+  }
+  for (const review of data.reviewsGiven) {
+    lines.push(`    ${chalk.magenta('✔')} Reviewed PR #${review.prNumber}: ${review.prTitle}`);
+  }
+  for (const pr of data.awaitingReview) {
+    lines.push(`    ${chalk.yellow('○')} PR #${pr.number} awaiting review: ${pr.title}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function formatTickets(data: TicketsSection): string {
+  const lines: string[] = [];
+  const hasActivity = data.closed.length > 0 || data.moved.length > 0 || data.inProgress.length > 0 || data.blocked.length > 0;
+
+  if (!hasActivity) return '';
+
+  lines.push(chalk.bold.white('  Tickets'));
+
+  for (const t of data.closed) {
+    lines.push(`    ${chalk.green('✔')} ${t.id}: ${t.title}`);
+  }
+  for (const t of data.moved) {
+    lines.push(`    ${chalk.blue('→')} ${t.id} → ${t.status}: ${t.title}`);
+  }
+  for (const t of data.inProgress) {
+    lines.push(`    ${chalk.cyan('▶')} ${t.id} (${t.status}): ${t.title}`);
+  }
+  for (const t of data.blocked) {
+    lines.push(`    ${chalk.red('✖')} ${t.id} blocked: ${t.title}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function formatStandup(
+  yesterday: YesterdaySection,
+  today: TodayContext,
+  blockers: BlockersSection,
+  options: FormatOptions = defaultOptions,
+  github?: GitHubSection | null,
+  tickets?: TicketsSection | null,
+): string {
+  const lines: string[] = [];
+  const ghBlock = github ? formatGitHub(github) : '';
+  const ticketBlock = tickets ? formatTickets(tickets) : '';
+
+  if (options.quiet) {
+    lines.push(formatYesterday(yesterday, options));
+    if (ghBlock) lines.push(ghBlock);
+    if (ticketBlock) lines.push(ticketBlock);
+    lines.push(formatToday(today));
+    lines.push(formatBlockers(blockers));
+    return lines.join('\n');
+  }
+
+  const width = 52;
 
   lines.push('');
   lines.push(`  ${chalk.dim('┌')} ${chalk.bold.white('standup')} ${chalk.dim('─'.repeat(width - 10))}${chalk.dim('┐')}`);
   lines.push('');
-  lines.push(formatYesterday(yesterday));
+  lines.push(formatYesterday(yesterday, options));
+  if (ghBlock) {
+    lines.push('');
+    lines.push(ghBlock);
+  }
+  if (ticketBlock) {
+    lines.push('');
+    lines.push(ticketBlock);
+  }
   lines.push('');
   lines.push(formatToday(today));
   lines.push('');

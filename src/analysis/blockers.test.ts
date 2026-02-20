@@ -100,4 +100,27 @@ describe('analyzeBlockers', () => {
     expect(result.blockers[0].message).toContain('1+ day');
     expect(result.blockers[0].message).not.toContain('days');
   });
+
+  it('flags stale PRs as blockers', () => {
+    const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+    const result = analyzeBlockers({
+      staleBranches: [],
+      workingTree: cleanTree,
+      stalePRs: [
+        { number: 42, title: 'Old PR', url: '', state: 'open', createdAt: fiveDaysAgo, repo: 'o/r' },
+      ],
+    });
+    expect(result.hasBlockers).toBe(true);
+    expect(result.blockers).toHaveLength(1);
+    expect(result.blockers[0].source).toBe('stale-pr');
+    expect(result.blockers[0].message).toContain('PR #42');
+  });
+
+  it('does not flag stale PRs when stalePRs is undefined', () => {
+    const result = analyzeBlockers({
+      staleBranches: [],
+      workingTree: cleanTree,
+    });
+    expect(result.hasBlockers).toBe(false);
+  });
 });

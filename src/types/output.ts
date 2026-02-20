@@ -46,6 +46,52 @@ export interface BlockersSection {
   hasBlockers: boolean;
 }
 
+export interface PullRequest {
+  number: number;
+  title: string;
+  url: string;
+  state: 'open' | 'closed' | 'merged';
+  createdAt: string;
+  mergedAt?: string;
+  repo: string;
+}
+
+export interface PRReview {
+  prNumber: number;
+  prTitle: string;
+  url: string;
+  state: string;
+  submittedAt: string;
+  repo: string;
+}
+
+export interface GitHubSection {
+  merged: PullRequest[];
+  opened: PullRequest[];
+  reviewsGiven: PRReview[];
+  awaitingReview: PullRequest[];
+}
+
+export type TicketSource = 'linear' | 'jira';
+export type TicketAction = 'closed' | 'moved' | 'commented' | 'in-progress' | 'blocked' | 'in-review';
+
+export interface TicketItem {
+  id: string;
+  title: string;
+  url: string;
+  status: string;
+  action: TicketAction;
+  source: TicketSource;
+  updatedAt: string;
+}
+
+export interface TicketsSection {
+  closed: TicketItem[];
+  moved: TicketItem[];
+  inProgress: TicketItem[];
+  blocked: TicketItem[];
+}
+
 export interface StandupData {
   version: string;
   generatedAt: string;
@@ -53,4 +99,6 @@ export interface StandupData {
   yesterday: YesterdaySection;
   today: TodayContext;
   blockers: BlockersSection;
+  github?: GitHubSection;
+  tickets?: TicketsSection;
 }

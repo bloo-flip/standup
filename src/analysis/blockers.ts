@@ -1,4 +1,4 @@
-import type { Blocker, BlockersSection } from '../types/output.js';
+import type { Blocker, BlockersSection, PullRequest, TicketItem } from '../types/output.js';
 import type { StaleBranch } from '../sources/git-stale.js';
 import type { WorkingTreeStatus } from '../sources/git-status.js';
 
@@ -6,6 +6,8 @@ export interface BlockerInputs {
   staleBranches: StaleBranch[];
   workingTree: WorkingTreeStatus;
   uncommittedAgeDays?: number;
+  stalePRs?: PullRequest[];
+  blockedTickets?: TicketItem[];
 }
 
 export function analyzeBlockers(inputs: BlockerInputs): BlockersSection {
@@ -28,6 +30,29 @@ export function analyzeBlockers(inputs: BlockerInputs): BlockersSection {
         message: `${total} uncommitted change${total === 1 ? '' : 's'} sitting for ${inputs.uncommittedAgeDays}+ day${inputs.uncommittedAgeDays === 1 ? '' : 's'}`,
         severity: 'warning',
         source: 'uncommitted-work',
+      });
+    }
+  }
+
+  // Stale PRs awaiting review
+  if (inputs.stalePRs) {
+    for (const pr of inputs.stalePRs) {
+      const daysOpen = Math.floor((Date.now() - new Date(pr.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+      blockers.push({
+        message: `PR #${pr.number} open ${daysOpen} days with no review`,
+        severity: 'warning',
+        source: 'stale-pr',
+      });
+    }
+  }
+
+  // Blocked tickets from Linear/Jira
+  if (inputs.blockedTickets) {
+    for (const ticket of inputs.blockedTickets) {
+      blockers.push({
+        message: `${ticket.id} blocked: ${ticket.title}`,
+        severity: 'warning',
+        source: `blocked-ticket-${ticket.source}`,
       });
     }
   }

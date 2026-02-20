@@ -49,24 +49,97 @@ describe('standup CLI', () => {
     expect(result.stdout).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it('--help flag prints usage and exits 0', () => {
+  it('--help flag prints usage with examples and exits 0', () => {
     const result = run('--help');
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('standup');
-    expect(result.stdout).toContain('Generate a ready-to-paste standup summary');
-    expect(result.stdout).toContain('--since');
-    expect(result.stdout).toContain('--author');
+    const output = stripAnsi(result.stdout);
+    expect(output).toContain('standup');
+    expect(output).toContain('Generate a ready-to-paste standup summary');
+    expect(output).toContain('--since');
+    expect(output).toContain('--author');
+    expect(output).toContain('--quiet');
+    expect(output).toContain('--verbose');
+    expect(output).toContain('--no-color');
+    expect(output).toContain('Examples:');
   });
 
-  it('exits 1 with error when not in a git repo', () => {
+  it('exits 1 with formatted error when not in a git repo', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'standup-nogit-'));
     try {
       const result = run('', tmpDir);
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain('Not a git repository');
+      expect(result.stderr).toContain('Run this command inside a git repository');
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('--quiet suppresses box chrome', () => {
+    const result = run('--quiet');
+    const output = stripAnsi(result.stdout);
+    expect(result.exitCode).toBe(0);
+    expect(output).toContain('Yesterday');
+    expect(output).not.toContain('┌');
+    expect(output).not.toContain('┘');
+  });
+
+  it('--verbose shows commit hashes and timestamps', () => {
+    const result = run('--verbose');
+    const output = stripAnsi(result.stdout);
+    expect(result.exitCode).toBe(0);
+    expect(output).toMatch(/[a-f0-9]{7}/);
+    expect(output).toMatch(/ago/);
+  });
+
+  it('default mode hides commit hashes', () => {
+    const result = run();
+    const output = stripAnsi(result.stdout);
+    expect(output).toContain('Yesterday');
+    expect(output).not.toMatch(/[a-f0-9]{7}.*ago/);
+  });
+
+  it('--json outputs valid JSON with all fields', () => {
+    const result = run('--json');
+    expect(result.exitCode).toBe(0);
+    const data = JSON.parse(result.stdout);
+    expect(data).toHaveProperty('version');
+    expect(data).toHaveProperty('generatedAt');
+    expect(data).toHaveProperty('author');
+    expect(data).toHaveProperty('yesterday');
+    expect(data).toHaveProperty('today');
+    expect(data).toHaveProperty('blockers');
+  });
+
+  it('--json suppresses box chrome and spinner', () => {
+    const result = run('--json');
+    const output = result.stdout;
+    expect(output).not.toContain('┌');
+    expect(output).not.toContain('Gathering data');
+    expect(() => JSON.parse(output)).not.toThrow();
+  });
+
+  it('--format json is equivalent to --json', () => {
+    const result = run('--format json');
+    expect(result.exitCode).toBe(0);
+    const data = JSON.parse(result.stdout);
+    expect(data).toHaveProperty('version');
+    expect(data).toHaveProperty('yesterday');
+  });
+
+  it('--format markdown outputs markdown headings', () => {
+    const result = run('--format markdown');
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('## Yesterday');
+    expect(result.stdout).toContain('## Today');
+    expect(result.stdout).toContain('## Blockers');
+  });
+
+  it('--help shows --json and --format flags', () => {
+    const result = run('--help');
+    const output = stripAnsi(result.stdout);
+    expect(output).toContain('--json');
+    expect(output).toContain('--format');
   });
 });
 
